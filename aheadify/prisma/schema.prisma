@@ -1,0 +1,115 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+	provider = "prisma-client-js"
+}
+
+datasource db {
+	provider = "sqlite"
+	url      = env("DATABASE_URL")
+}
+
+model User {
+	id              String    @id @default(cuid())
+	name            String
+	email           String    @unique
+	telegram        String?
+	createdAt       DateTime  @default(now())
+	updatedAt       DateTime  @updatedAt
+	sessions        Session[]
+	roadmaps        Roadmap[]
+	taskCompletions TaskCompletion[]
+	xp              Int       @default(0)
+	streakDays      Int       @default(0)
+	groupId         String?
+	group           Group?    @relation(fields: [groupId], references: [id])
+}
+
+model Session {
+	id        String   @id @default(cuid())
+	userId    String
+	user      User     @relation(fields: [userId], references: [id])
+	token     String   @unique
+	expiresAt DateTime
+	createdAt DateTime @default(now())
+}
+
+model Question {
+	id          String   @id @default(cuid())
+	category    Category
+	prompt      String
+	options     Json
+	answerIndex Int
+	difficulty  Int      @default(1)
+	createdAt   DateTime @default(now())
+}
+
+enum Category {
+	VOCABULARY
+	GRAMMAR
+	READING
+	SPELLING
+	TRANSLATION
+}
+
+model TaskTemplate {
+	id        String   @id @default(cuid())
+	type      TaskType
+	title     String
+	details   String
+	createdAt DateTime @default(now())
+}
+
+enum TaskType {
+	QUIZ
+	WRITING
+	SPEAKING
+	VOCAB
+}
+
+model Roadmap {
+	id        String   @id @default(cuid())
+	userId    String
+	user      User     @relation(fields: [userId], references: [id])
+	startDate DateTime
+	endDate   DateTime
+	days      RoadmapDay[]
+	createdAt DateTime @default(now())
+}
+
+model RoadmapDay {
+	id         String   @id @default(cuid())
+	roadmapId  String
+	roadmap    Roadmap  @relation(fields: [roadmapId], references: [id])
+	index      Int
+	tasks      Task[]
+	unlockDate DateTime
+}
+
+model Task {
+	id           String   @id @default(cuid())
+	roadmapDayId String
+	roadmapDay   RoadmapDay @relation(fields: [roadmapDayId], references: [id])
+	type         TaskType
+	questionIds  Json  // for quiz/vocab selection
+	prompt       String?
+	createdAt    DateTime @default(now())
+}
+
+model TaskCompletion {
+	id        String   @id @default(cuid())
+	userId    String
+	user      User     @relation(fields: [userId], references: [id])
+	taskId    String
+	score     Int?
+	feedback  String?
+	createdAt DateTime @default(now())
+}
+
+model Group {
+	id        String  @id @default(cuid())
+	name      String
+	telegramLink String
+	members   User[]
+}
